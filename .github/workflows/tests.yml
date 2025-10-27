@@ -1,0 +1,91 @@
+name: Tests and Quality Checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: analyzer
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: vulnerabilities
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install Poetry
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+
+      - name: Install dependencies
+        run: poetry install
+
+      - name: Lint with flake8
+        run: |
+          poetry run flake8 app/ --count --select=E9,F63,F7,F82 --show-source --statistics
+          poetry run flake8 app/ --count --exit-zero --max-complexity=10 --max-line-length=100 --statistics
+
+      - name: Format check with black
+        run: poetry run black --check app/
+
+      - name: Run tests with pytest
+        env:
+          DATABASE_URL: postgresql://analyzer:password@localhost:5432/vulnerabilities
+        run: poetry run pytest --cov=app --cov-report=xml --cov-report=html
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage.xml
+          flags: unittests
+          fail_ci_if_error: false
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install Poetry
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+
+      - name: Install dependencies
+        run: poetry install
+
+      - name: Run semgrep
+        run: |
+          poetry run pip install semgrep
+          poetry run semgrep --config=p/security-audit app/ --json --output=semgrep-report.json || true
+
+      - name: Upload semgrep results
+        uses: actions/upload-artifact@v3
+        with:
+          name: semgrep-report
+          path: semgrep-report.json

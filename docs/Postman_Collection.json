@@ -1,0 +1,179 @@
+{
+  "info": {
+    "_postman_id": "vulnerability-analyzer-api",
+    "name": "Vulnerability Analyzer API",
+    "description": "Collection for testing the Vulnerability Analysis Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Info",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Check if the API is running"
+          },
+          "response": []
+        },
+        {
+          "name": "OpenAPI Schema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/openapi.json",
+              "host": ["{{base_url}}"],
+              "path": ["openapi.json"]
+            },
+            "description": "Get OpenAPI schema"
+          },
+          "response": []
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/docs",
+              "host": ["{{base_url}}"],
+              "path": ["docs"]
+            },
+            "description": "Interactive API documentation"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analysis",
+      "item": [
+        {
+          "name": "Analyze Python Code (SQL Injection)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code_content\": \"def query_user(user_id):\\n    query = f\\\"SELECT * FROM users WHERE id = {user_id}\\\"\\n    return db.execute(query)\\n\\ndef render_template(user_input):\\n    return f\\\"<html>{user_input}</html>\\\"\\n\\ndef unsafe_eval(code):\\n    return eval(code)\",\n  \"language\": \"python\",\n  \"filename\": \"app.py\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "analyze"]
+            },
+            "description": "Analyze Python code for vulnerabilities"
+          },
+          "response": []
+        },
+        {
+          "name": "Analyze JavaScript Code (XSS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code_content\": \"function getUserData(userId) {\\n    const query = \\\"SELECT * FROM users WHERE id = \\\" + userId;\\n    return db.execute(query);\\n}\\n\\nfunction renderHTML(userInput) {\\n    document.getElementById(\\\"output\\\").innerHTML = userInput;\\n}\",\n  \"language\": \"javascript\",\n  \"filename\": \"app.js\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "analyze"]
+            },
+            "description": "Analyze JavaScript code for vulnerabilities"
+          },
+          "response": []
+        },
+        {
+          "name": "Analyze Clean Code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code_content\": \"def add_numbers(a, b):\\n    \\\"\\\"\\\"Add two numbers\\\"\\\"\\\"\\n    return a + b\\n\\ndef multiply(x, y):\\n    \\\"\\\"\\\"Multiply two numbers\\\"\\\"\\\"\\n    return x * y\",\n  \"language\": \"python\",\n  \"filename\": \"math_utils.py\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "analyze"]
+            },
+            "description": "Analyze clean code without vulnerabilities"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Results",
+      "item": [
+        {
+          "name": "Get Analysis Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/results/{{analysis_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "results", "{{analysis_id}}"]
+            },
+            "description": "Get detailed results for an analysis. Replace {{analysis_id}} with ID from analyze response"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Vulnerability Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/results/{{analysis_id}}/summary",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "results", "{{analysis_id}}", "summary"]
+            },
+            "description": "Get summary statistics for vulnerabilities in an analysis"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "analysis_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
